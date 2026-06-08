@@ -9,7 +9,7 @@ import (
 const baseURL = "https://pokeapi.co/api/v2"
 
 func (c *Client) GetLocations(pageURL *string) (LocationsResponse, error) {
-	url := baseURL + "/location/"
+	url := baseURL + "/location-area/"
 	if pageURL != nil {
 		url = *pageURL
 	}
