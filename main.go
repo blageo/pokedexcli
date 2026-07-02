@@ -11,9 +11,10 @@ import (
 )
 
 type config struct {
-	client          *pokeapi.Client
-	nextLocationURL *string
-	prevLocationURL *string
+	client           *pokeapi.Client
+	nextLocationURL  *string
+	prevLocationURL  *string
+	hasStartedPaging bool
 }
 
 func cleanInput(input string) []string {
@@ -50,11 +51,16 @@ func commandHelp(cfg *config, args ...string) error {
 }
 
 func commandMap(cfg *config, args ...string) error {
+	if cfg.hasStartedPaging && cfg.nextLocationURL == nil {
+		fmt.Println("you're on the last page")
+		return nil
+	}
 	client := cfg.client
 	resp, err := client.GetLocations(cfg.nextLocationURL)
 	if err != nil {
 		return err
 	}
+	cfg.hasStartedPaging = true
 	cfg.nextLocationURL = resp.Next
 	cfg.prevLocationURL = resp.Previous
 	for _, loc := range resp.Results {
@@ -142,7 +148,9 @@ func main() {
 	// REPL loop
 	for {
 		fmt.Print("Pokedex > ")
-		scanner.Scan()
+		if !scanner.Scan() {
+			break
+		}
 		input := scanner.Text()
 		words := cleanInput(input)
 		if len(words) == 0 {

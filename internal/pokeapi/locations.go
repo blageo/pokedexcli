@@ -8,39 +8,39 @@ import (
 
 const baseURL = "https://pokeapi.co/api/v2"
 
+func (c *Client) fetchAndCache(url string, out any) error {
+	if cached, ok := c.cache.Get(url); ok {
+		return json.Unmarshal(cached, out)
+	}
+
+	res, err := c.httpClient.Get(url)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != 200 {
+		return fmt.Errorf("bad status: %d", res.StatusCode)
+	}
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return err
+	}
+
+	c.cache.Add(url, body)
+
+	return json.Unmarshal(body, out)
+}
+
 func (c *Client) GetLocations(pageURL *string) (LocationsResponse, error) {
 	url := baseURL + "/location-area/"
 	if pageURL != nil {
 		url = *pageURL
 	}
 
-	if cached, ok := c.cache.Get(url); ok {
-		var result LocationsResponse
-		if err := json.Unmarshal(cached, &result); err != nil {
-			return LocationsResponse{}, err
-		}
-		return result, nil
-	}
-
-	res, err := c.httpClient.Get(url)
-	if err != nil {
-		return LocationsResponse{}, err
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode != 200 {
-		return LocationsResponse{}, fmt.Errorf("bad status: %d", res.StatusCode)
-	}
-
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		return LocationsResponse{}, err
-	}
-
-	c.cache.Add(url, body)
-
 	var result LocationsResponse
-	if err := json.Unmarshal(body, &result); err != nil {
+	if err := c.fetchAndCache(url, &result); err != nil {
 		return LocationsResponse{}, err
 	}
 
@@ -53,36 +53,10 @@ func (c *Client) GetLocationEncounters(locationName string, pageURL *string) (Lo
 		url = *pageURL
 	}
 
-	if cached, ok := c.cache.Get(url); ok {
-		var result LocationEncountersResponse
-		if err := json.Unmarshal(cached, &result); err != nil {
-			return LocationEncountersResponse{}, err
-		}
-		return result, nil
-	}
-
-	res, err := c.httpClient.Get(url)
-	if err != nil {
-		return LocationEncountersResponse{}, err
-	}
-	defer res.Body.Close()
-
-	if res.StatusCode != 200 {
-		return LocationEncountersResponse{}, fmt.Errorf("bad status: %d", res.StatusCode)
-	}
-
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		return LocationEncountersResponse{}, err
-	}
-
-	c.cache.Add(url, body)
-
 	var result LocationEncountersResponse
-	if err := json.Unmarshal(body, &result); err != nil {
+	if err := c.fetchAndCache(url, &result); err != nil {
 		return LocationEncountersResponse{}, err
 	}
 
 	return result, nil
-
 }
