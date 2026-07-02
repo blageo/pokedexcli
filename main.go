@@ -88,13 +88,13 @@ func commandExplore(cfg *config, args ...string) error {
 	}
 	locationArea := args[0]
 	client := cfg.client
-	fmt.Printf("Exploring location area: %s\n", locationArea)
-	resp, err := client.GetLocationEncounters(locationArea)
+	fmt.Printf("Exploring %s\n", locationArea)
+	resp, err := client.GetLocationEncounters(locationArea, nil)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("Location: %s\n", resp.Name)
-	fmt.Println("Pokemon Encounters:")
+	fmt.Println("Found Pokemon:")
 	for _, encounter := range resp.PokemonEncounters {
 		fmt.Printf(" - %s\n", encounter.Pokemon.Name)
 	}
