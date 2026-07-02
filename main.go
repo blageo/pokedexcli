@@ -29,18 +29,19 @@ func cleanInput(input string) []string {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, ...string) error
+	params      []string
 }
 
 var commands map[string]cliCommand
 
-func commandExit(cfg *config) error {
+func commandExit(cfg *config, args ...string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(cfg *config) error {
+func commandHelp(cfg *config, args ...string) error {
 	fmt.Println("Welcome to the Pokedex!\nUsage:")
 	for _, cmd := range commands {
 		fmt.Printf("%s: %s\n", cmd.name, cmd.description)
@@ -48,7 +49,7 @@ func commandHelp(cfg *config) error {
 	return nil
 }
 
-func commandMap(cfg *config) error {
+func commandMap(cfg *config, args ...string) error {
 	client := cfg.client
 	resp, err := client.GetLocations(cfg.nextLocationURL)
 	if err != nil {
@@ -62,7 +63,7 @@ func commandMap(cfg *config) error {
 	return nil
 }
 
-func commandMapb(cfg *config) error {
+func commandMapb(cfg *config, args ...string) error {
 	if cfg.prevLocationURL == nil {
 		fmt.Println("you're on the first page")
 		return nil
@@ -76,6 +77,26 @@ func commandMapb(cfg *config) error {
 	cfg.prevLocationURL = resp.Previous
 	for _, loc := range resp.Results {
 		fmt.Println(loc.Name)
+	}
+	return nil
+}
+
+func commandExplore(cfg *config, args ...string) error {
+	if len(args) < 1 {
+		fmt.Println("usage: explore <location-area-name>")
+		return nil
+	}
+	locationArea := args[0]
+	client := cfg.client
+	fmt.Printf("Exploring location area: %s\n", locationArea)
+	resp, err := client.GetLocationEncounters(locationArea)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Location: %s\n", resp.Name)
+	fmt.Println("Pokemon Encounters:")
+	for _, encounter := range resp.PokemonEncounters {
+		fmt.Printf(" - %s\n", encounter.Pokemon.Name)
 	}
 	return nil
 }
@@ -102,6 +123,11 @@ func init() {
 			description: "Displays previous 20 Pokemon locations",
 			callback:    commandMapb,
 		},
+		"explore": {
+			name:        "explore",
+			description: "Explore a specific location area to see Pokemon encounters",
+			callback:    commandExplore,
+		},
 	}
 }
 
@@ -127,7 +153,7 @@ func main() {
 			fmt.Println("Unknown command:", words[0])
 			continue
 		}
-		if err := cmd.callback(cfg); err != nil {
+		if err := cmd.callback(cfg, words[1:]...); err != nil {
 			fmt.Println("Error executing command:", err)
 		}
 	}
