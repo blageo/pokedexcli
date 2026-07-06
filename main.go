@@ -107,6 +107,32 @@ func commandExplore(cfg *config, args ...string) error {
 	return nil
 }
 
+func commandCatch(cfg *config, args ...string) error {
+	if len(args) < 1 {
+		fmt.Println("usage: catch <pokemon-name>")
+		return nil
+	}
+	pokemonName := args[0]
+	client := cfg.client
+	pokemon, err := client.GetPokemon(pokemonName)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Throwing a Pokeball at %s...\n", pokemon.Name)
+	caughtPokemon, caught, err := client.CatchPokemon(pokemonName)
+	if err != nil {
+		return err
+	}
+	if !caught {
+		fmt.Printf("%s escaped!\n", pokemon.Name)
+		return nil
+	}
+	pokedex[caughtPokemon.Name] = caughtPokemon
+	fmt.Printf("You caught %s!\n", caughtPokemon.Name)
+	return nil
+}
+
 func init() {
 	commands = map[string]cliCommand{
 		"exit": {
@@ -134,9 +160,15 @@ func init() {
 			description: "Explore a specific location area to see Pokemon encounters",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Attempt to catch a specific Pokemon by name",
+			callback:    commandCatch,
+		},
 	}
 }
 
+var pokedex = make(map[string]pokeapi.Pokemon)
 var scanner = bufio.NewScanner(os.Stdin)
 
 func main() {
