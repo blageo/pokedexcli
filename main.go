@@ -129,7 +129,35 @@ func commandCatch(cfg *config, args ...string) error {
 		return nil
 	}
 	pokedex[caughtPokemon.Name] = caughtPokemon
-	fmt.Printf("You caught %s!\n", caughtPokemon.Name)
+	fmt.Printf("You caught %s!\nYou may now inspect it with the 'inspect' command.\n", caughtPokemon.Name)
+	return nil
+}
+
+func commandInspect(cfg *config, args ...string) error {
+	if len(args) < 1 {
+		fmt.Println("usage: inspect <pokemon-name>")
+		return nil
+	}
+	pokemonName := args[0]
+	client := cfg.client
+	_, ok := pokedex[pokemonName]
+	if !ok {
+		fmt.Printf("%s is not in your Pokedex. Try catching it first.\n", pokemonName)
+		return nil
+	}
+	client.DisplayPokemonDetails(pokemonName)
+	return nil
+}
+
+func commandPokedex(cfg *config, args ...string) error {
+	if len(pokedex) == 0 {
+		fmt.Println("Your Pokedex is empty. Try catching some Pokemon first.")
+		return nil
+	}
+	fmt.Println("Your Pokedex:")
+	for name := range pokedex {
+		fmt.Printf(" - %s\n", name)
+	}
 	return nil
 }
 
@@ -164,6 +192,16 @@ func init() {
 			name:        "catch",
 			description: "Attempt to catch a specific Pokemon by name",
 			callback:    commandCatch,
+		},
+		"inspect": {
+			name:        "inspect",
+			description: "Inspect a specific Pokemon in your Pokedex",
+			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "List all Pokemon in your Pokedex",
+			callback:    commandPokedex,
 		},
 	}
 }
